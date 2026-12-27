@@ -1,0 +1,17 @@
+Package: kestrel-gx
+Version: @VERSION@
+Section: web
+Priority: optional
+Architecture: @ARCH@
+Depends: libc6 (>= 2.34), libgtk-3-0t64 | libgtk-3-0, libwebkit2gtk-4.1-0, libjavascriptcoregtk-4.1-0, ca-certificates
+Installed-Size: @SIZE@
+Maintainer: Kestrel GX Contributors <kestrel-gx@localhost>
+Description: Clean GX-themed tabbed web browser written in Rust
+ Kestrel GX is a custom browser shell for Linux. It has a compact tab strip,
+ an address and search bar, a clean GX-inspired interface, and a start page
+ with real search-engine logos. You can choose Google, Bing, Yahoo, Yandex,
+ DuckDuckGo or Baidu as the search engine. Dark mode is the default, with a
+ light mode switch. Private tabs run in an ephemeral session. A built-in ad
+ blocker is on by default and can be toggled from the toolbar. GX Mods let you
+ install theme mods (.gxmod) and switch between built-in or installed themes.
+ Tabs show real site icons. Page rendering uses the system WebKitGTK engine.

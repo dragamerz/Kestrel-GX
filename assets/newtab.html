@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New Tab</title>
+<style>
+  :root {
+    --bg: #08090c;
+    --surface: #101218;
+    --panel: #161922;
+    --line: #252a35;
+    --text: #f2f3f6;
+    --muted: #8a90a2;
+    --accent: #ff2d55;
+    --accent2: #ff7a45;
+    --on-accent: #ffffff;
+    --accent-rgb: 255, 45, 85;
+    --accent2-rgb: 255, 122, 69;
+    --text-rgb: 242, 243, 246;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    min-height: 100vh; overflow-x: hidden;
+    background: radial-gradient(700px 340px at 50% -60px, rgba(var(--accent-rgb), .10), transparent 70%), var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", "Noto Sans", Roboto, "DejaVu Sans", Arial, sans-serif;
+  }
+  .page {
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+    padding: 5vh 24px 22px;
+  }
+
+  .hero { text-align: center; }
+  .logo-row { display: flex; align-items: center; justify-content: center; gap: 9px; }
+  .logo-row .mark { width: 26px; height: 29px; flex: none; }
+  .logo-row .m1 { fill: var(--accent); }
+  .logo-row .m2 { fill: var(--accent2); }
+  h1 { margin: 0; font-size: 34px; line-height: 1; font-weight: 800; letter-spacing: 1.2px; color: var(--text); }
+  h1 .gx {
+    display: inline-block; margin-left: 6px; padding: 3px 7px 4px 8px; vertical-align: middle;
+    font-size: .42em; letter-spacing: 1.4px; color: var(--on-accent); transform: skewX(-8deg);
+    background: var(--accent); border-radius: 3px;
+  }
+  .tagline { margin: 10px 0 0; color: var(--muted); font-size: 12.5px; }
+
+  .search-wrap { width: min(740px, 100%); margin-top: 26px; display: flex; flex-direction: column; align-items: center; }
+  .search-form {
+    width: 100%; height: 50px; display: flex; align-items: center; gap: 10px; padding: 0 6px 0 14px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 13px;
+    transition: border-color .12s ease, box-shadow .12s ease;
+  }
+  .search-form:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .13); }
+  .search-engine-logo { width: 20px; height: 20px; flex: none; object-fit: contain; border-radius: 4px; display: block; }
+  .search-form input {
+    flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0;
+    background: transparent; color: var(--text); font: inherit; font-size: 15px;
+  }
+  .search-form input::placeholder { color: var(--muted); opacity: .8; }
+  .search-form button {
+    flex: none; height: 38px; padding: 0 20px; border: 0; border-radius: 9px; cursor: pointer;
+    background: var(--accent); color: var(--on-accent);
+    font: inherit; font-size: 12px; font-weight: 700; letter-spacing: .5px;
+    transition: filter .12s ease;
+  }
+  .search-form button:hover { filter: brightness(1.08); }
+  .search-form button:active { filter: brightness(.95); }
+
+  .engine-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-top: 12px; }
+  .engine-chip {
+    display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px 0 8px;
+    border: 1px solid transparent; border-radius: 8px; background: transparent;
+    color: var(--muted); font: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer;
+    transition: background .12s ease, color .12s ease, border-color .12s ease;
+  }
+  .engine-chip img { width: 16px; height: 16px; flex: none; object-fit: contain; border-radius: 4px; display: block; }
+  .engine-chip:hover { background: var(--panel); color: var(--text); }
+  .engine-chip.active { background: var(--panel); border-color: var(--line); color: var(--text); }
+
+  .speed-head {
+    width: min(740px, 100%); margin: 26px 0 10px; display: flex; align-items: center; gap: 10px;
+    font-size: 9.5px; font-weight: 700; letter-spacing: 1.4px; color: var(--muted);
+  }
+  .speed-head::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .speed-grid {
+    width: min(740px, 100%); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px;
+  }
+  .dial {
+    display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 11px; min-width: 0;
+    text-decoration: none; color: var(--text); background: var(--surface);
+    border: 1px solid var(--line); border-radius: 10px;
+    transition: border-color .12s ease, background .12s ease;
+  }
+  .dial:hover { border-color: rgba(var(--accent-rgb), .5); background: var(--panel); }
+  .dial .badge {
+    width: 30px; height: 30px; border-radius: 7px; display: grid; place-items: center; flex: none;
+    background: #f3f4f6; overflow: hidden;
+  }
+  .dial .badge img { width: 22px; height: 22px; object-fit: contain; display: block; }
+  .dial .meta { min-width: 0; }
+  .dial .name { display: block; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dial .host { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .foot {
+    width: min(740px, 100%); margin-top: auto; padding-top: 22px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    color: var(--muted); font-size: 10.5px;
+  }
+  .keys { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+  .keys span { display: inline-flex; align-items: center; gap: 5px; }
+  .keys kbd {
+    padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px;
+    background: var(--surface); color: var(--text); font: inherit; font-size: 9.5px;
+  }
+  .mods-link {
+    border: 1px solid var(--line); background: var(--surface); color: var(--text);
+    border-radius: 7px; height: 28px; padding: 0 10px; font: inherit; font-size: 10.5px;
+    font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .mods-link:hover { border-color: rgba(var(--accent-rgb), .5); background: var(--panel); }
+  .foot-actions { display: flex; gap: 6px; }
+  .dial { position: relative; }
+  .dial-remove {
+    position: absolute; top: 6px; right: 6px; width: 18px; height: 18px;
+    border: 0; border-radius: 5px; background: rgba(0, 0, 0, .35); color: var(--muted);
+    cursor: pointer; display: none; place-items: center; font-size: 13px; line-height: 1;
+  }
+  .dial:hover .dial-remove { display: grid; }
+  .dial-remove:hover { color: var(--text); background: rgba(255, 255, 255, .12); }
+  .dial-add .badge { background: transparent; border: 1px dashed var(--line); color: var(--muted); font-size: 20px; font-weight: 700; }
+  .dial-add:hover .badge { border-color: rgba(var(--accent-rgb), .5); color: var(--text); }
+
+  /* ---------- add site modal ---------- */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 100;
+    display: none; align-items: center; justify-content: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, .55);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    animation: modalFade .18s ease;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: min(420px, 100%);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .45);
+    padding: 22px 22px 18px;
+    transform: scale(.96);
+    animation: modalPop .22s cubic-bezier(.2, .9, .3, 1.2) forwards;
+  }
+  @keyframes modalFade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes modalPop { from { transform: scale(.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .modal-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .modal-icon {
+    width: 34px; height: 34px; border-radius: 9px; flex: none;
+    display: grid; place-items: center;
+    background: rgba(var(--accent-rgb), .12); color: var(--accent);
+    border: 1px solid rgba(var(--accent-rgb), .28);
+  }
+  .modal-title { font-size: 16px; font-weight: 700; letter-spacing: .3px; }
+  .modal-sub { color: var(--muted); font-size: 11.5px; margin-top: 2px; }
+  .modal-field { margin-bottom: 12px; }
+  .modal-label { display: block; font-size: 11px; font-weight: 600; color: var(--muted); margin-bottom: 5px; letter-spacing: .4px; }
+  .modal-input {
+    width: 100%; height: 38px; padding: 0 12px;
+    border: 1px solid var(--line); border-radius: 9px;
+    background: var(--bg); color: var(--text);
+    font: inherit; font-size: 13px; outline: 0;
+    transition: border-color .12s ease, box-shadow .12s ease;
+  }
+  .modal-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .14); }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  .modal-btn {
+    height: 34px; padding: 0 16px; border-radius: 9px; border: 1px solid var(--line);
+    background: var(--panel); color: var(--text);
+    font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+    transition: background .12s ease, border-color .12s ease, filter .12s ease;
+  }
+  .modal-btn:hover { border-color: rgba(var(--accent-rgb), .45); background: var(--surface); }
+  .modal-btn.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+  .modal-btn.primary:hover { filter: brightness(1.08); }
+
+  @media (max-width: 700px) {
+    .page { padding-top: 4vh; }
+    .speed-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .foot { flex-direction: column; }
+    .search-form button { padding: 0 14px; }
+  }
+  @media (max-height: 540px) {
+    .page { padding-top: 22px; }
+    .speed-head { margin-top: 18px; }
+    .foot { padding-top: 16px; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="hero">
+    <div class="logo-row">
+      <svg class="mark" viewBox="0 0 22 24" aria-hidden="true">
+        <path class="m1" d="M2 1h5v8.3L14.7 1H21l-8.5 9.6L21.4 23h-6.6l-5.5-8.4L7 16.5V23H2z"/>
+        <path class="m2" d="M17.4 1H21l-3 3.4z"/>
+      </svg>
+      <h1>KESTREL<span class="gx">GX</span></h1>
+    </div>
+    <p class="tagline">Search the web your way.</p>
+  </header>
+
+  <section class="search-wrap" aria-label="Web search">
+    <form class="search-form" id="searchForm" autocomplete="off">
+      <img class="search-engine-logo" id="searchEngineLogo" src="logos/engine-google.webp" alt="">
+      <input id="q" type="text" placeholder="Search the web with Google" aria-label="Search query" autocomplete="off" spellcheck="false">
+      <button type="submit">Search</button>
+    </form>
+    <div class="engine-row" id="engineRow" role="group" aria-label="Search engine"></div>
+  </section>
+
+  <div class="speed-head"><span>SPEED DIAL</span></div>
+  <section class="speed-grid" id="speedGrid" aria-label="Speed dial"></section>
+
+  <footer class="foot">
+    <div class="keys">
+      <span><kbd>Ctrl T</kbd>New tab</span>
+      <span><kbd>Ctrl L</kbd>Address bar</span>
+      <span><kbd>Ctrl W</kbd>Close tab</span>
+      <span><kbd>F11</kbd>Fullscreen</span>
+    </div>
+    <div class="foot-actions">
+      <button class="mods-link" id="modsLink" type="button">GX Mods</button>
+    </div>
+  </footer>
+</main>
+
+<div class="modal-backdrop" id="addModal" role="dialog" aria-modal="true" aria-labelledby="addModalTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <span class="modal-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      </span>
+      <div>
+        <div class="modal-title" id="addModalTitle">Pin a site</div>
+        <div class="modal-sub">Add a website to your speed dial.</div>
+      </div>
+    </div>
+    <div class="modal-field">
+      <label class="modal-label" for="addUrl">URL</label>
+      <input class="modal-input" id="addUrl" type="url" placeholder="https://example.com" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="modal-field">
+      <label class="modal-label" for="addName">Name (optional)</label>
+      <input class="modal-input" id="addName" type="text" placeholder="Example" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="modal-actions">
+      <button class="modal-btn" id="addCancel" type="button">Cancel</button>
+      <button class="modal-btn primary" id="addConfirm" type="button">Pin site</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var ENGINES = [
+    { id: "google",     name: "Google",     logo: "logos/engine-google.webp" },
+    { id: "bing",       name: "Bing",       logo: "logos/engine-bing.webp" },
+    { id: "yahoo",      name: "Yahoo",      logo: "logos/engine-yahoo.webp" },
+    { id: "yandex",     name: "Yandex",     logo: "logos/engine-yandex.webp" },
+    { id: "duckduckgo", name: "DuckDuckGo", logo: "logos/engine-duckduckgo.webp" },
+    { id: "baidu",      name: "Baidu",      logo: "logos/engine-baidu.webp" }
+  ];
+  var row = document.getElementById("engineRow");
+  var q = document.getElementById("q");
+  var form = document.getElementById("searchForm");
+  var logo = document.getElementById("searchEngineLogo");
+  var active = "google";
+  var bridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.kestrel;
+
+  function send(message) {
+    if (bridge) bridge.postMessage(JSON.stringify(message));
+  }
+  function info(id) {
+    for (var i = 0; i < ENGINES.length; i++) if (ENGINES[i].id === id) return ENGINES[i];
+    return ENGINES[0];
+  }
+  function hexRgb(hex) {
+    var h = String(hex || "").replace("#", "");
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    var n = parseInt(h, 16);
+    if (isNaN(n) || h.length !== 6) return "255, 45, 85";
+    return ((n >> 16) & 255) + ", " + ((n >> 8) & 255) + ", " + (n & 255);
+  }
+
+  window.__kestrelTheme = function (t, mode) {
+    if (t) {
+      var s = document.documentElement.style;
+      var keys = ["bg", "surface", "panel", "text", "muted", "line", "accent", "accent2", "onAccent"];
+      keys.forEach(function (k) {
+        if (typeof t[k] === "string") {
+          s.setProperty("--" + k.replace(/[A-Z]/g, function (c) { return "-" + c.toLowerCase(); }), t[k]);
+        }
+      });
+      s.setProperty("--accent-rgb", hexRgb(t.accent));
+      s.setProperty("--accent2-rgb", hexRgb(t.accent2));
+      s.setProperty("--text-rgb", hexRgb(t.text));
+    }
+    var light = mode === "light";
+    document.documentElement.style.colorScheme = light ? "light" : "dark";
+    document.documentElement.dataset.appearance = light ? "light" : "dark";
+  };
+
+  ENGINES.forEach(function (eng) {
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "engine-chip";
+    btn.dataset.engine = eng.id;
+    btn.title = "Search with " + eng.name;
+    var chipLogo = document.createElement("img");
+    chipLogo.src = eng.logo;
+    chipLogo.alt = "";
+    chipLogo.width = 16;
+    chipLogo.height = 16;
+    var name = document.createElement("span");
+    name.textContent = eng.name;
+    btn.appendChild(chipLogo);
+    btn.appendChild(name);
+    btn.addEventListener("click", function () {
+      send({ action: "setEngine", value: eng.id });
+    });
+    row.appendChild(btn);
+  });
+
+  function setEngine(id) {
+    active = info(id).id;
+    var eng = info(active);
+    Array.prototype.forEach.call(row.querySelectorAll(".engine-chip"), function (btn) {
+      var on = btn.dataset.engine === active;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    logo.src = eng.logo;
+    q.placeholder = "Search the web with " + eng.name;
+  }
+
+  window.__engineChanged = setEngine;
+
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    var text = q.value.trim();
+    if (!text) { q.focus(); return; }
+    send({ action: "search", value: text });
+  });
+
+  document.getElementById("modsLink").addEventListener("click", function () {
+    send({ action: "openMods" });
+  });
+
+  var STORAGE_KEY = "kestrel-pinned-dials";
+  var DEFAULT_DIALS = [
+    { url: "https://www.google.com/", name: "Google", logo: "logos/engine-google.webp" },
+    { url: "https://www.youtube.com/", name: "YouTube", logo: "logos/site-youtube.webp" },
+    { url: "https://github.com/", name: "GitHub", logo: "logos/site-github.webp" },
+    { url: "https://en.wikipedia.org/", name: "Wikipedia", logo: "logos/site-wikipedia.webp" },
+    { url: "https://www.reddit.com/", name: "Reddit", logo: "logos/site-reddit.webp" },
+    { url: "https://mail.google.com/", name: "Gmail", logo: "logos/site-gmail.webp" },
+    { url: "https://x.com/", name: "X", logo: "logos/site-x.webp" },
+    { url: "https://duckduckgo.com/", name: "DuckDuckGo", logo: "logos/engine-duckduckgo.webp" }
+  ];
+  function loadDials() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return DEFAULT_DIALS.slice();
+  }
+  function saveDials(list) { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); }
+  function hostOf(url) { try { return new URL(url).host; } catch (e) { return url; } }
+  function renderDials() {
+    var grid = document.getElementById("speedGrid");
+    if (!grid) return;
+    grid.innerHTML = "";
+    var list = loadDials();
+    list.forEach(function (dial, idx) {
+      var a = document.createElement("a");
+      a.className = "dial";
+      a.href = dial.url;
+      var badge = document.createElement("span");
+      badge.className = "badge";
+      var img = document.createElement("img");
+      img.src = dial.logo || (hostOf(dial.url) ? ("https://" + hostOf(dial.url) + "/favicon.ico") : "");
+      img.alt = "";
+      img.onerror = function () {
+        this.style.display = "none";
+        badge.textContent = (dial.name || "?").charAt(0).toUpperCase();
+      };
+      badge.appendChild(img);
+      var meta = document.createElement("span");
+      meta.className = "meta";
+      var name = document.createElement("span");
+      name.className = "name";
+      name.textContent = dial.name;
+      var host = document.createElement("span");
+      host.className = "host";
+      host.textContent = hostOf(dial.url);
+      meta.appendChild(name);
+      meta.appendChild(host);
+      a.appendChild(badge);
+      a.appendChild(meta);
+      var rm = document.createElement("button");
+      rm.type = "button";
+      rm.className = "dial-remove";
+      rm.setAttribute("aria-label", "Remove pinned site");
+      rm.textContent = "×";
+      rm.addEventListener("click", function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        var current = loadDials();
+        current.splice(idx, 1);
+        saveDials(current);
+        renderDials();
+      });
+      a.appendChild(rm);
+      grid.appendChild(a);
+    });
+    var plus = document.createElement("a");
+    plus.className = "dial dial-add";
+    plus.href = "#";
+    plus.addEventListener("click", function (event) {
+      event.preventDefault();
+      addDial();
+    });
+    var plusBadge = document.createElement("span");
+    plusBadge.className = "badge";
+    plusBadge.textContent = "+";
+    var plusMeta = document.createElement("span");
+    plusMeta.className = "meta";
+    var plusName = document.createElement("span");
+    plusName.className = "name";
+    plusName.textContent = "Add site";
+    var plusHost = document.createElement("span");
+    plusHost.className = "host";
+    plusHost.textContent = "Pin a website";
+    plusMeta.appendChild(plusName);
+    plusMeta.appendChild(plusHost);
+    plus.appendChild(plusBadge);
+    plus.appendChild(plusMeta);
+    grid.appendChild(plus);
+  }
+  var addModal = document.getElementById("addModal");
+  var addUrl = document.getElementById("addUrl");
+  var addName = document.getElementById("addName");
+  var addCancel = document.getElementById("addCancel");
+  var addConfirm = document.getElementById("addConfirm");
+
+  function openAddModal() {
+    addUrl.value = "";
+    addName.value = "";
+    addModal.classList.add("open");
+    requestAnimationFrame(function () { addUrl.focus(); });
+  }
+  function closeAddModal() {
+    addModal.classList.remove("open");
+  }
+  function confirmAdd() {
+    var url = addUrl.value.trim();
+    if (!url) { addUrl.focus(); return; }
+    if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+    var name = addName.value.trim();
+    if (!name) { try { name = new URL(url).hostname; } catch (e) { name = url; } }
+    var list = loadDials();
+    list.push({ url: url, name: name, logo: "" });
+    saveDials(list);
+    renderDials();
+    closeAddModal();
+  }
+  function addDial() { openAddModal(); }
+
+  addCancel.addEventListener("click", closeAddModal);
+  addConfirm.addEventListener("click", confirmAdd);
+  addModal.addEventListener("click", function (event) {
+    if (event.target === addModal) closeAddModal();
+  });
+  addUrl.addEventListener("keydown", function (event) {
+    if (event.key === "Enter") { event.preventDefault(); confirmAdd(); }
+    else if (event.key === "Escape") { event.preventDefault(); closeAddModal(); }
+  });
+  addName.addEventListener("keydown", function (event) {
+    if (event.key === "Enter") { event.preventDefault(); confirmAdd(); }
+    else if (event.key === "Escape") { event.preventDefault(); closeAddModal(); }
+  });
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && addModal.classList.contains("open")) closeAddModal();
+  });
+
+  renderDials();
+
+  setEngine("google");
+})();
+</script>
+</body>
+</html>

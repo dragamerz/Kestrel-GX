@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kestrel GX</title>
+<style>
+  :root {
+    --bg: #08090c;
+    --surface: #101218;
+    --panel: #161922;
+    --line: #252a35;
+    --text: #f2f3f6;
+    --muted: #8a90a2;
+    --accent: #ff2d55;
+    --accent2: #ff7a45;
+    --on-accent: #ffffff;
+    --accent-rgb: 255, 45, 85;
+    --accent2-rgb: 255, 122, 69;
+    --text-rgb: 242, 243, 246;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; }
+  html, body {
+    margin: 0; width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", "Noto Sans", Roboto, "DejaVu Sans", Arial, sans-serif;
+  }
+  .chrome {
+    position: relative; width: 100%; height: 80px; display: flex; flex-direction: column;
+    background: var(--bg); border-bottom: 1px solid var(--line);
+  }
+
+  /* ---------- tab strip ---------- */
+  .tabbar {
+    height: 38px; flex: none; display: flex; align-items: stretch;
+    background: var(--bg); border-bottom: 1px solid var(--line);
+  }
+  .brand {
+    width: 146px; flex: none; display: flex; align-items: center; gap: 7px;
+    padding: 0 10px 0 13px; border-right: 1px solid var(--line);
+  }
+  .brand .mark { width: 18px; height: 20px; flex: none; }
+  .brand .m1 { fill: var(--accent); }
+  .brand .m2 { fill: var(--accent2); }
+  .brand-name { font-size: 12px; font-weight: 800; letter-spacing: 1.3px; color: var(--text); }
+  .brand-gx {
+    font-size: 8px; font-weight: 800; letter-spacing: .5px; color: var(--on-accent);
+    background: var(--accent); padding: 2px 4px; border-radius: 3px;
+    transform: skewX(-8deg); line-height: 1.1;
+  }
+  .tabs {
+    flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 0;
+    padding: 0 6px; overflow: hidden;
+  }
+  /* Tab list shrinks and scrolls; the + button stays pinned after it. */
+  .tablist {
+    flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 4px;
+    overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+  }
+  .tablist::-webkit-scrollbar { display: none; }
+  /* Opera style: compact rounded tabs, packed from the left, + right after the last tab. */
+  .tab {
+    position: relative; height: 28px; flex: 0 0 var(--tab-w, 200px); width: var(--tab-w, 200px);
+    min-width: 0; display: flex; align-items: center; gap: 7px; padding: 0 30px 0 10px;
+    background: transparent; color: var(--muted); cursor: pointer; outline: 0;
+    border-radius: 8px; font-size: 12px; transition: background .12s ease, color .12s ease;
+  }
+  .tab:hover { background: rgba(var(--text-rgb), .07); color: var(--text); }
+  .tab:focus-visible { background: rgba(var(--text-rgb), .12); color: var(--text); }
+  .tab.active {
+    background: linear-gradient(180deg, rgba(var(--text-rgb), .17), rgba(var(--text-rgb), .11));
+    box-shadow: inset 0 1px 0 rgba(var(--text-rgb), .06);
+    color: var(--text);
+  }
+  .tab .fav {
+    position: relative; overflow: hidden;
+    width: 18px; height: 18px; flex: none; border-radius: 5px; display: grid; place-items: center;
+    font-size: 9.5px; font-weight: 800; color: var(--muted);
+    background: var(--surface); border: 1px solid var(--line);
+  }
+  .tab .fav .fav-img {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+    object-fit: contain; background: transparent; border-radius: 5px;
+  }
+  .tab.active .fav {
+    color: var(--accent); background: rgba(var(--accent-rgb), .10);
+    border-color: rgba(var(--accent-rgb), .25);
+  }
+  .tab-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tab .spinner {
+    width: 14px; height: 14px; margin: 1px; flex: none; border-radius: 50%;
+    border: 2px solid rgba(var(--accent-rgb), .22); border-top-color: var(--accent);
+    animation: spin .7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .tab-close {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    width: 18px; height: 18px; padding: 0; border: 0; border-radius: 4px;
+    background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer;
+    opacity: 0; pointer-events: none; transition: opacity .12s ease, background .12s ease, color .12s ease;
+  }
+  .tab:hover .tab-close, .tab.active .tab-close, .tab:focus-within .tab-close {
+    opacity: 1; pointer-events: auto;
+  }
+  .tab-close:hover { background: rgba(var(--text-rgb), .1); color: var(--text); }
+  .newtab {
+    flex: none; width: 28px; height: 28px; align-self: center; margin-left: 2px; padding: 0;
+    border: 0; border-radius: 7px; background: transparent;
+    color: var(--muted); display: grid; place-items: center; cursor: pointer;
+    transition: background .12s ease, color .12s ease;
+  }
+  .newtab:hover { color: var(--text); background: rgba(var(--text-rgb), .08); }
+  .newtab:active { background: rgba(var(--text-rgb), .14); }
+  .grip {
+    width: 44px; flex: none; margin-left: auto; display: grid; place-items: center;
+    color: var(--line); cursor: move;
+  }
+  .grip:hover { color: var(--muted); }
+  .win-controls { display: flex; flex: none; width: 120px; }
+  .win-btn {
+    width: 40px; height: 37px; padding: 0; border: 0; background: transparent;
+    color: var(--muted); display: grid; place-items: center; cursor: pointer;
+  }
+  .win-btn:hover { background: rgba(var(--text-rgb), .07); color: var(--text); }
+  .win-btn.close:hover { background: #e5484d; color: #fff; }
+
+  /* ---------- navigation bar ---------- */
+  .navbar {
+    height: 42px; flex: none; display: flex; align-items: center; gap: 2px;
+    padding: 0 8px; background: var(--bg);
+  }
+  .nav-btn {
+    width: 30px; height: 30px; flex: none; padding: 0; border: 1px solid transparent;
+    border-radius: 7px; background: transparent; color: var(--muted);
+    display: grid; place-items: center; cursor: pointer;
+  }
+  .nav-btn:hover:not(:disabled) { background: var(--panel); color: var(--text); }
+  .nav-btn:active:not(:disabled) { background: rgba(var(--text-rgb), .08); }
+  .nav-btn:disabled { opacity: .28; cursor: default; }
+  .nav-btn.home { color: var(--accent); }
+  .address {
+    flex: 1 1 auto; min-width: 120px; height: 32px; margin: 0 5px; padding: 0 10px;
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+    transition: border-color .12s ease, box-shadow .12s ease;
+  }
+  .address:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(var(--accent-rgb), .16);
+  }
+  .address .site-icon { width: 15px; height: 15px; flex: none; display: grid; place-items: center; color: var(--muted); }
+  .address:focus-within .site-icon { color: var(--accent); }
+  .address input {
+    flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent;
+    color: var(--text); font: inherit; font-size: 13px; -webkit-user-select: text; user-select: text;
+  }
+  .address input::placeholder { color: var(--muted); opacity: .8; }
+
+  .engine-wrap { position: relative; flex: none; }
+  .engine-btn {
+    height: 32px; width: 140px; padding: 0 8px; display: flex; align-items: center; gap: 7px;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--surface);
+    color: var(--text); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .engine-btn:hover, .engine-btn.open { border-color: rgba(var(--accent-rgb), .55); background: var(--panel); }
+  .engine-btn .engine-logo { width: 18px; height: 18px; flex: none; border-radius: 4px; object-fit: contain; display: block; }
+  .engine-btn .engine-name { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .engine-btn .chev { flex: none; color: var(--muted); display: grid; place-items: center; transition: transform .12s ease; }
+  .engine-btn.open .chev { transform: rotate(180deg); }
+  .mods-btn { margin-left: 3px; }
+  .appearance-btn { margin-left: 1px; }
+  .incognito-btn { margin-left: 1px; }
+  .adblock-btn { margin-left: 1px; }
+  .address.private { border-color: #8b5cf6; box-shadow: 0 0 0 2px rgba(139, 92, 246, .18); }
+  .address.private .site-icon { color: #a78bfa; }
+  .tab.incognito .fav { color: #a78bfa; background: rgba(139, 92, 246, .14); border-color: rgba(139, 92, 246, .35); }
+  .tab.incognito.active::before { background: #8b5cf6; }
+  .adblock-btn.on { color: var(--accent); }
+  .adblock-btn.off { color: var(--muted); opacity: .7; }
+
+  /* The switcher floats over the top bar and stays inside the 80px chrome view. */
+  .engine-menu {
+    position: absolute; z-index: 60; top: -40px; right: 79px; width: 404px; padding: 5px;
+    display: none; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .32);
+  }
+  .engine-menu.open { display: grid; }
+  .engine-option {
+    height: 28px; min-width: 0; padding: 0 6px; border: 1px solid transparent; border-radius: 7px;
+    background: transparent; color: var(--text); display: flex; align-items: center; gap: 6px;
+    text-align: left; font: inherit; font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  .engine-option:hover { background: var(--panel); }
+  .engine-option.selected { background: rgba(var(--accent-rgb), .12); border-color: rgba(var(--accent-rgb), .35); }
+  .engine-option .engine-logo { width: 16px; height: 16px; flex: none; border-radius: 4px; object-fit: contain; display: block; }
+  .engine-option .opt-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .engine-option .check { margin-left: auto; color: var(--accent); display: grid; place-items: center; opacity: 0; }
+  .engine-option.selected .check { opacity: 1; }
+  .progress {
+    position: absolute; left: 0; bottom: 0; height: 2px; width: 0%; z-index: 40; opacity: 0;
+    background: var(--accent); transition: opacity .15s ease, width .2s ease;
+  }
+  .progress.loading { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="chrome">
+  <div class="tabbar">
+    <div class="brand" aria-label="Kestrel GX">
+      <svg class="mark" viewBox="0 0 22 24" aria-hidden="true">
+        <path class="m1" d="M2 1h5v8.3L14.7 1H21l-8.5 9.6L21.4 23h-6.6l-5.5-8.4L7 16.5V23H2z"/>
+        <path class="m2" d="M17.4 1H21l-3 3.4z"/>
+      </svg>
+      <span class="brand-name">KESTREL</span>
+      <span class="brand-gx">GX</span>
+    </div>
+    <div class="tabs" id="tabs" role="tablist" aria-label="Open tabs">
+      <div class="tablist" id="tablist"></div>
+      <button class="newtab" id="newTab" title="New tab (Ctrl+T)" aria-label="New tab">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v11M2.5 8h11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="grip" title="Drag to move window">
+      <svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><g fill="currentColor"><circle cx="4" cy="3" r="1.2"/><circle cx="10" cy="3" r="1.2"/><circle cx="4" cy="8" r="1.2"/><circle cx="10" cy="8" r="1.2"/><circle cx="4" cy="13" r="1.2"/><circle cx="10" cy="13" r="1.2"/></g></svg>
+    </div>
+    <div class="win-controls">
+      <button class="win-btn" data-win="minimize" title="Minimize" aria-label="Minimize window">
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5h8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
+      <button class="win-btn" data-win="maximize" title="Maximize / restore" aria-label="Maximize or restore window">
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="2.5" width="8" height="7" rx=".6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+      </button>
+      <button class="win-btn close" data-win="close" title="Close" aria-label="Close window">
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="navbar">
+    <button class="nav-btn" id="back" title="Back (Alt+Left)" aria-label="Back">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 3.2 4.7 8l4.8 4.8M5 8h6a3.6 3.6 0 0 1 0 7.2H8.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <button class="nav-btn" id="forward" title="Forward (Alt+Right)" aria-label="Forward">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 3.2 11.3 8l-4.8 4.8M11 8H5a3.6 3.6 0 0 0 0 7.2h2.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <button class="nav-btn" id="reload" title="Reload (Ctrl+R)" aria-label="Reload page"></button>
+    <button class="nav-btn home" id="home" title="Home" aria-label="Open start page">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.3 7.6 8 2.7l5.7 4.9M3.8 6.7v6.1h3V9.4h2.4v3.4h3V6.7" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <div class="address" id="addressWrap">
+      <span class="site-icon" id="siteIcon"></span>
+      <input id="address" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Search or enter address" aria-label="Address and search bar">
+    </div>
+    <div class="engine-wrap">
+      <button class="engine-btn" id="engineBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Choose search engine">
+        <img class="engine-logo" id="engineLogo" src="logos/engine-google.webp" alt="">
+        <span class="engine-name" id="engineName">Google</span>
+        <span class="chev"><svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="m2.5 4.5 3.5 3.5 3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </button>
+      <div class="engine-menu" id="engineMenu" role="listbox" aria-label="Search engine"></div>
+    </div>
+    <button class="nav-btn mods-btn" id="modsBtn" type="button" title="GX Mods — themes" aria-label="Open GX Mods">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.4a2 2 0 0 0 1.5-3.3 2 2 0 0 1 1.5-3.3H18a3 3 0 0 0 3-3.1A9 9 0 0 0 12 3Z"/><circle cx="7.8" cy="11.4" r="1" fill="currentColor" stroke="none"/><circle cx="10.3" cy="7.6" r="1" fill="currentColor" stroke="none"/><circle cx="14.5" cy="7.4" r="1" fill="currentColor" stroke="none"/></svg>
+    </button>
+    <button class="nav-btn appearance-btn" id="appearanceBtn" type="button" title="Switch to light mode" aria-label="Switch to light mode">
+      <span id="appearanceIcon"></span>
+    </button>
+    <button class="nav-btn incognito-btn" id="incognitoBtn" type="button" title="New private window (Ctrl+Shift+N)" aria-label="New private window">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 9.5c0-2.2 1.8-4 4-4h4c2.2 0 4 1.8 4 4v1.2c0 1-.8 1.8-1.8 1.8H11l-1.2-1.3H6.2L5 12.5H3.8c-1 0-1.8-.8-1.8-1.8V9.5Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="5.5" cy="9.6" r=".9" fill="currentColor"/><circle cx="10.5" cy="9.6" r=".9" fill="currentColor"/></svg>
+    </button>
+    <button class="nav-btn adblock-btn" id="adblockBtn" type="button" title="Ad blocker" aria-label="Toggle ad blocker">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.6 2.8 3.5v3.7c0 2.9 2 5.5 5.2 6.4 3.2-.9 5.2-3.5 5.2-6.4V3.5L8 1.6Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M5.6 8.2l1.7 1.7 3.1-3.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+  <div class="progress" id="progress"></div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var bridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.kestrel_ui;
+
+  function send(message) {
+    if (bridge) bridge.postMessage(JSON.stringify(message));
+  }
+
+  var ENGINES = [
+    { id: "google",     name: "Google",     logo: "logos/engine-google.webp" },
+    { id: "bing",       name: "Bing",       logo: "logos/engine-bing.webp" },
+    { id: "yahoo",      name: "Yahoo",      logo: "logos/engine-yahoo.webp" },
+    { id: "yandex",     name: "Yandex",     logo: "logos/engine-yandex.webp" },
+    { id: "duckduckgo", name: "DuckDuckGo", logo: "logos/engine-duckduckgo.webp" },
+    { id: "baidu",      name: "Baidu",      logo: "logos/engine-baidu.webp" }
+  ];
+
+  var ICON = {
+    reload: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.2 8a5.2 5.2 0 1 1-1.5-3.65M13.2 2.4v3.2H10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    stop: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/></svg>',
+    globe: '<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.7" fill="none" stroke="currentColor" stroke-width="1.25"/><path d="M2.4 8h11.2M8 2.3c1.6 1.6 2.5 3.6 2.5 5.7S9.6 12.1 8 13.7M8 2.3C6.4 3.9 5.5 5.9 5.5 8s.9 4.1 2.5 5.7" fill="none" stroke="currentColor" stroke-width="1.15"/></svg>',
+    lock: '<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.2" y="7" width="9.6" height="6.6" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.35"/><path d="M5.3 7V5.2a2.7 2.7 0 0 1 5.4 0V7" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg>',
+    alert: '<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.2 14 13H2z" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/><path d="M8 6.2v3.3M8 11.3v.2" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/></svg>',
+    check: '<svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><path d="m2.2 6.2 2.4 2.4 5.2-5.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    close: '<svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.6 2.6l6.8 6.8M9.4 2.6 2.6 9.4" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/></svg>',
+    sun: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.4v1.8M8 12.8v1.8M1.4 8h1.8M12.8 8h1.8M3.3 3.3l1.3 1.3M11.4 11.4l1.3 1.3M12.7 3.3l-1.3 1.3M4.6 11.4l-1.3 1.3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+    moon: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.4 9.7A5.8 5.8 0 0 1 6.3 2.6a5.8 5.8 0 1 0 7.1 7.1Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
+    mask: '<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 9.5c0-2.2 1.8-4 4-4h4c2.2 0 4 1.8 4 4v1.2c0 1-.8 1.8-1.8 1.8H11l-1.2-1.3H6.2L5 12.5H3.8c-1 0-1.8-.8-1.8-1.8V9.5Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="5.5" cy="9.6" r=".9" fill="currentColor"/><circle cx="10.5" cy="9.6" r=".9" fill="currentColor"/></svg>'
+  };
+
+  var tabsEl = document.getElementById("tabs");
+  var tablistEl = document.getElementById("tablist");
+  var address = document.getElementById("address");
+  var siteIcon = document.getElementById("siteIcon");
+  var backBtn = document.getElementById("back");
+  var forwardBtn = document.getElementById("forward");
+  var reloadBtn = document.getElementById("reload");
+  var progress = document.getElementById("progress");
+  var engineBtn = document.getElementById("engineBtn");
+  var engineMenu = document.getElementById("engineMenu");
+  var engineName = document.getElementById("engineName");
+  var engineLogo = document.getElementById("engineLogo");
+  var newTabBtn = document.getElementById("newTab");
+  var modsBtn = document.getElementById("modsBtn");
+  var appearanceBtn = document.getElementById("appearanceBtn");
+  var appearanceIcon = document.getElementById("appearanceIcon");
+  var incognitoBtn = document.getElementById("incognitoBtn");
+  var adblockBtn = document.getElementById("adblockBtn");
+  var addressWrap = document.getElementById("addressWrap");
+
+  var current = null;
+  var addressFocused = false;
+  var menuOpen = false;
+  var menuBuilt = false;
+
+  function engineInfo(id) {
+    for (var i = 0; i < ENGINES.length; i++) {
+      if (ENGINES[i].id === id) return ENGINES[i];
+    }
+    return ENGINES[0];
+  }
+
+  function hexRgb(hex) {
+    var h = String(hex || "").replace("#", "");
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    var n = parseInt(h, 16);
+    if (isNaN(n) || h.length !== 6) return "255, 45, 85";
+    return ((n >> 16) & 255) + ", " + ((n >> 8) & 255) + ", " + (n & 255);
+  }
+
+  function applyAppearanceUi(mode) {
+    var light = mode === "light";
+    document.documentElement.style.colorScheme = light ? "light" : "dark";
+    document.documentElement.dataset.appearance = light ? "light" : "dark";
+    appearanceIcon.innerHTML = light ? ICON.moon : ICON.sun;
+    appearanceBtn.title = light ? "Switch to dark mode" : "Switch to light mode";
+    appearanceBtn.setAttribute("aria-label", appearanceBtn.title);
+  }
+
+  window.__kestrelTheme = function (t, mode) {
+    if (t) {
+      var s = document.documentElement.style;
+      var keys = ["bg", "surface", "panel", "text", "muted", "line", "accent", "accent2", "onAccent"];
+      keys.forEach(function (k) {
+        if (typeof t[k] === "string") {
+          s.setProperty("--" + k.replace(/[A-Z]/g, function (c) { return "-" + c.toLowerCase(); }), t[k]);
+        }
+      });
+      s.setProperty("--accent-rgb", hexRgb(t.accent));
+      s.setProperty("--accent2-rgb", hexRgb(t.accent2));
+      s.setProperty("--text-rgb", hexRgb(t.text));
+    }
+    if (mode) applyAppearanceUi(mode);
+  };
+
+  function tabInitial(title) {
+    var text = String(title || "N").replace(/^https?:\/\//, "").trim();
+    var m = text.match(/[A-Za-z0-9\u0980-\u09FF\u4e00-\u9fff]/);
+    return m ? m[0].toUpperCase() : "K";
+  }
+
+  // Colored tile for a site without a usable icon, like Opera GX letter tiles.
+  function tabTile(text) {
+    var s = String(text || "K"), h = 0;
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360;
+    return "hsl(" + h + ", 50%, 40%)";
+  }
+
+  function buildEngineMenu() {
+    if (menuBuilt) return;
+    menuBuilt = true;
+
+    ENGINES.forEach(function (eng) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "engine-option";
+      btn.setAttribute("role", "option");
+      btn.dataset.engine = eng.id;
+      btn.title = "Search with " + eng.name;
+
+      var logo = document.createElement("img");
+      logo.className = "engine-logo";
+      logo.src = eng.logo;
+      logo.alt = "";
+      logo.width = 16;
+      logo.height = 16;
+
+      var name = document.createElement("span");
+      name.className = "opt-name";
+      name.textContent = eng.name;
+
+      var check = document.createElement("span");
+      check.className = "check";
+      check.innerHTML = ICON.check;
+
+      btn.appendChild(logo);
+      btn.appendChild(name);
+      btn.appendChild(check);
+      btn.addEventListener("click", function () {
+        setMenu(false);
+        send({ action: "setEngine", value: eng.id });
+      });
+      engineMenu.appendChild(btn);
+    });
+  }
+
+  function setMenu(open) {
+    menuOpen = open;
+    buildEngineMenu();
+    engineMenu.classList.toggle("open", open);
+    engineBtn.classList.toggle("open", open);
+    engineBtn.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+
+  function layoutTabs(count) {
+    if (!count) return;
+    // Use the real tab strip width so tabs fill the bar and never get too small.
+    var style = window.getComputedStyle(tabsEl);
+    var padLeft = parseFloat(style.paddingLeft) || 0;
+    var padRight = parseFloat(style.paddingRight) || 0;
+    // Leave room for the + button that sits right after the last tab.
+    var available = Math.max(140, tabsEl.clientWidth - padLeft - padRight - 36);
+    var gap = 4;
+    var width = Math.floor((available - (count - 1) * gap) / count);
+    // Opera style: tabs are compact (max 200px), packed from the left. Below the
+    // minimum width the list scrolls sideways so every tab stays readable.
+    width = Math.max(128, Math.min(200, width));
+    tabsEl.style.setProperty("--tab-w", width + "px");
+  }
+
+  function renderTabs(state) {
+    layoutTabs(state.tabs.length);
+    var savedScroll = tablistEl.scrollLeft;
+    tablistEl.textContent = "";
+    state.tabs.forEach(function (t) {
+      var el = document.createElement("div");
+      el.className = "tab" + (t.active ? " active" : "") + (t.incognito ? " incognito" : "");
+      el.setAttribute("role", "tab");
+      el.setAttribute("aria-selected", t.active ? "true" : "false");
+      el.tabIndex = t.active ? 0 : -1;
+      el.dataset.id = String(t.id);
+      el.title = t.title || "New Tab";
+
+      if (t.loading) {
+        var spin = document.createElement("span");
+        spin.className = "spinner";
+        el.appendChild(spin);
+      } else {
+        var fav = document.createElement("span");
+        fav.className = "fav";
+        if (t.incognito) {
+          fav.innerHTML = ICON.mask;
+        } else if (t.favicon) {
+          var favImg = document.createElement("img");
+          favImg.className = "fav-img";
+          favImg.alt = "";
+          favImg.src = t.favicon;
+          favImg.addEventListener("error", function () {
+            this.remove();
+            var initial = tabInitial(t.title);
+            fav.textContent = initial;
+            fav.style.background = tabTile(t.title || initial);
+            fav.style.borderColor = "transparent";
+            fav.style.color = "#fff";
+          });
+          fav.appendChild(favImg);
+        } else {
+          var initial = tabInitial(t.title);
+          fav.textContent = initial;
+          fav.style.background = tabTile(t.title || initial);
+          fav.style.borderColor = "transparent";
+          fav.style.color = "#fff";
+        }
+        el.appendChild(fav);
+      }
+
+      var title = document.createElement("span");
+      title.className = "tab-title";
+      title.textContent = t.title || "New Tab";
+      el.appendChild(title);
+
+      var close = document.createElement("button");
+      close.type = "button";
+      close.className = "tab-close";
+      close.title = "Close tab (Ctrl+W)";
+      close.setAttribute("aria-label", "Close tab");
+      close.innerHTML = ICON.close;
+      el.appendChild(close);
+
+      el.addEventListener("click", function (event) {
+        if (event.target.closest(".tab-close")) {
+          event.stopPropagation();
+          send({ action: "closeTab", id: t.id });
+        } else {
+          send({ action: "activateTab", id: t.id });
+        }
+      });
+      el.addEventListener("auxclick", function (event) {
+        if (event.button === 1) {
+          event.preventDefault();
+          send({ action: "closeTab", id: t.id });
+        }
+      });
+      el.addEventListener("keydown", function (event) {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          send({ action: "activateTab", id: t.id });
+        }
+      });
+      tablistEl.appendChild(el);
+    });
+    tablistEl.scrollLeft = savedScroll;
+    var activeEl = tablistEl.querySelector(".tab.active");
+    if (activeEl) {
+      var strip = tablistEl.getBoundingClientRect();
+      var rect = activeEl.getBoundingClientRect();
+      if (rect.left < strip.left) {
+        tablistEl.scrollLeft -= strip.left - rect.left;
+      } else if (rect.right > strip.right) {
+        tablistEl.scrollLeft += rect.right - strip.right;
+      }
+    }
+  }
+
+  function update(state) {
+    current = state;
+    renderTabs(state);
+
+    backBtn.disabled = !state.canBack;
+    forwardBtn.disabled = !state.canForward;
+    reloadBtn.innerHTML = state.loading ? ICON.stop : ICON.reload;
+    reloadBtn.title = state.loading ? "Stop loading (Esc)" : "Reload (Ctrl+R)";
+    reloadBtn.setAttribute("aria-label", state.loading ? "Stop loading" : "Reload page");
+
+    var eng = engineInfo(state.engine);
+    engineName.textContent = eng.name;
+    engineLogo.src = eng.logo;
+    Array.prototype.forEach.call(engineMenu.querySelectorAll(".engine-option"), function (btn) {
+      var selected = btn.dataset.engine === eng.id;
+      btn.classList.toggle("selected", selected);
+      btn.setAttribute("aria-selected", selected ? "true" : "false");
+    });
+
+    applyAppearanceUi(state.appearance);
+    addressWrap.classList.toggle("private", !!state.incognito);
+    if (!addressFocused) {
+      address.value = state.url || "";
+    }
+    if (state.incognito) {
+      address.placeholder = "Search privately with " + eng.name + " or enter address";
+    } else {
+      address.placeholder = "Search with " + eng.name + " or enter address";
+    }
+
+    if (!state.url) {
+      siteIcon.innerHTML = state.incognito ? ICON.mask : ICON.globe;
+    } else if (state.url.indexOf("https://") === 0) {
+      siteIcon.innerHTML = ICON.lock;
+    } else if (state.url.indexOf("http://") === 0) {
+      siteIcon.innerHTML = ICON.alert;
+    } else {
+      siteIcon.innerHTML = ICON.globe;
+    }
+
+    adblockBtn.classList.toggle("on", !!state.adblock);
+    adblockBtn.classList.toggle("off", !state.adblock);
+    adblockBtn.title = state.adblock ? "Ad blocker: on (built-in) — click to turn off" : "Ad blocker: off — click to turn on";
+
+    if (state.loading) {
+      var pct = Math.max(6, Math.min(100, Math.round((state.progress || 0) * 100)));
+      progress.style.width = pct + "%";
+      progress.classList.add("loading");
+    } else {
+      progress.classList.remove("loading");
+      progress.style.width = "0%";
+    }
+
+    if (state.focusAddress) {
+      addressFocused = true;
+      setMenu(false);
+      address.focus();
+      address.select();
+    }
+  }
+
+  window.addEventListener("resize", function () {
+    if (current) layoutTabs(current.tabs.length);
+  });
+
+  window.__kestrelUpdate = update;
+  window.__kestrelFocusAddress = function () {
+    addressFocused = true;
+    setMenu(false);
+    address.focus();
+    address.select();
+  };
+
+  address.addEventListener("focus", function () {
+    addressFocused = true;
+    setMenu(false);
+    requestAnimationFrame(function () { address.select(); });
+  });
+  address.addEventListener("blur", function () {
+    addressFocused = false;
+    if (current) address.value = current.url || "";
+  });
+  address.addEventListener("input", function () {
+    if (!addressFocused) addressFocused = true;
+  });
+  address.addEventListener("keydown", function (event) {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      var value = address.value.trim();
+      address.blur();
+      if (value) send({ action: "navigate", value: value });
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      address.value = current ? (current.url || "") : "";
+      address.blur();
+    }
+  });
+
+  backBtn.addEventListener("click", function () { send({ action: "back" }); });
+  forwardBtn.addEventListener("click", function () { send({ action: "forward" }); });
+  reloadBtn.addEventListener("click", function () {
+    send({ action: (current && current.loading) ? "stop" : "reload" });
+  });
+  document.getElementById("home").addEventListener("click", function () { send({ action: "home" }); });
+  newTabBtn.addEventListener("click", function () { send({ action: "newTab" }); });
+  modsBtn.addEventListener("click", function () { send({ action: "openMods" }); });
+  appearanceBtn.addEventListener("click", function () { send({ action: "toggleAppearance" }); });
+  incognitoBtn.addEventListener("click", function () { send({ action: "newIncognitoTab" }); });
+  adblockBtn.addEventListener("click", function () { send({ action: "toggleAdblock" }); });
+
+  engineBtn.addEventListener("click", function (event) {
+    event.stopPropagation();
+    setMenu(!menuOpen);
+  });
+  document.addEventListener("click", function (event) {
+    if (menuOpen && !event.target.closest(".engine-wrap") && !event.target.closest(".engine-menu")) {
+      setMenu(false);
+    }
+  });
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && menuOpen) {
+      event.preventDefault();
+      setMenu(false);
+    }
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll(".win-btn"), function (btn) {
+    btn.addEventListener("click", function () {
+      setMenu(false);
+      send({ action: "window", value: btn.dataset.win });
+    });
+  });
+})();
+</script>
+</body>
+</html>

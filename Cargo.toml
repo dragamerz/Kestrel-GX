@@ -1,0 +1,26 @@
+[package]
+name = "kestrel-gx"
+version = "1.0.0"
+edition = "2021"
+description = "Kestrel GX — a clean, GX-themed tabbed web browser with themes, incognito and ad blocker"
+license = "MIT"
+publish = false
+
+[dependencies]
+gtk = "0.19"
+gdk = "0.19"
+gdk-pixbuf = "0.22"
+glib = "0.22"
+gio = "0.22"
+webkit2gtk = { version = "3.1", features = ["v2_40"] }
+javascriptcore-rs = "2.0"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+soup3 = "0.9"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

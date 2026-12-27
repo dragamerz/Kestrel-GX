@@ -1,0 +1,19 @@
+{
+  "format": "kestrel-gx-mod",
+  "version": 1,
+  "id": "neon-cyan",
+  "name": "Neon Cyan",
+  "author": "Kestrel GX",
+  "description": "A cool cyan and mint theme.",
+  "colors": {
+    "bg": "#061014",
+    "surface": "#0b1a20",
+    "panel": "#10242c",
+    "text": "#eaf7f9",
+    "muted": "#7e9aa3",
+    "line": "#1c3741",
+    "accent": "#16c7d9",
+    "accent2": "#52f0b5",
+    "onAccent": "#04181c"
+  }
+}
