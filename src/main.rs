@@ -16,6 +16,7 @@ use webkit2gtk::{
     PolicyDecisionExt, PolicyDecisionType, Settings, SettingsExt, URIRequestExt,
     UserContentInjectedFrames, UserContentManager, UserContentManagerExt, UserScript,
     UserScriptInjectionTime, WebContext, WebContextExt, WebView, WebViewExt,
+    WebsiteDataManagerExt, WebsiteDataManagerExtManual, WebsiteDataTypes,
 };
 
 const CHROME_HEIGHT: i32 = 80;
@@ -3442,6 +3443,16 @@ fn clear_incognito(shared: &Rc<SharedState>) {
     if let Some(ctx) = ctx {
         if let Some(manager) = ctx.cookie_manager() {
             manager.delete_all_cookies();
+        }
+        // Wipe every kind of private data at once: cookies, local storage, session
+        // storage, IndexedDB, service workers, HSTS and caches.
+        if let Some(data) = ctx.website_data_manager() {
+            data.clear(
+                WebsiteDataTypes::ALL,
+                glib::TimeSpan(0),
+                None::<&gio::Cancellable>,
+                |_| {},
+            );
         }
         ctx.clear_cache();
     }
