@@ -11,7 +11,8 @@ use serde::{Deserialize, Serialize};
 use soup::prelude::*;
 use webkit2gtk::{
     CacheModel, ContextMenuAction, ContextMenuExt, ContextMenuItem, ContextMenuItemExt,
-    CookieManagerExt, HitTestResultExt, LoadEvent, NavigationPolicyDecisionExt, NetworkError, PermissionRequestExt,
+    CookieManagerExt, CookiePersistentStorage, HitTestResultExt, LoadEvent,
+    NavigationPolicyDecisionExt, NetworkError, PermissionRequestExt,
     PolicyDecisionExt, PolicyDecisionType, Settings, SettingsExt, URIRequestExt,
     UserContentInjectedFrames, UserContentManager, UserContentManagerExt, UserScript,
     UserScriptInjectionTime, WebContext, WebContextExt, WebView, WebViewExt,
@@ -394,6 +395,16 @@ fn config_dir() -> PathBuf {
 
 fn config_file() -> PathBuf {
     config_dir().join("settings.json")
+}
+
+fn data_dir() -> PathBuf {
+    if let Ok(dir) = std::env::var("XDG_DATA_HOME") {
+        if !dir.is_empty() {
+            return PathBuf::from(dir).join("kestrel-gx");
+        }
+    }
+    let home = std::env::var("HOME").unwrap_or_else(|_| ".".to_string());
+    PathBuf::from(home).join(".local").join("share").join("kestrel-gx")
 }
 
 fn mods_dir() -> PathBuf {
@@ -3299,6 +3310,16 @@ fn main() {
         .build();
     content_ctx.set_cache_model(CacheModel::WebBrowser);
     content_ctx.set_preferred_languages(&["en-US", "en", "bn"]);
+    // Save cookies to disk so site logins stay active after the browser closes.
+    // The private window uses its own ephemeral context, so its cookies are never written.
+    if let Some(manager) = content_ctx.cookie_manager() {
+        let dir = data_dir();
+        let _ = fs::create_dir_all(&dir);
+        manager.set_persistent_storage(
+            &dir.join("cookies.sqlite").to_string_lossy(),
+            CookiePersistentStorage::Sqlite,
+        );
+    }
     let content_settings = Settings::builder()
         .enable_javascript(true)
         .enable_webgl(true)
