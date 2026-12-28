@@ -2530,6 +2530,11 @@ fn create_tab_mode(
                 // Private windows are rare; start their separate engine only when first needed.
                 let ctx = WebContext::new_ephemeral();
                 ctx.set_preferred_languages(&["en-US", "en", "bn"]);
+                // Private cookies stay in memory only: never set persistent cookie storage
+                // on this context, and start it with no cookies left over.
+                if let Some(manager) = ctx.cookie_manager() {
+                    manager.delete_all_cookies();
+                }
                 *slot = Some(ctx);
             }
             slot.clone().unwrap_or_else(WebContext::new_ephemeral)
